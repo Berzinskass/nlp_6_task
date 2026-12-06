@@ -1,0 +1,138 @@
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796560437.703742     568 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796560438.707430     568 port.cc:153] oneDNN custom operations are on. You may see slightly different numerical results due to floating-point round-off errors from different computation orders. To turn them off, set the environment variable `TF_ENABLE_ONEDNN_OPTS=0`.
+Author: William Shakespeare
+  shakespeare-caesar.txt: 112,310 characters
+  shakespeare-hamlet.txt: 162,881 characters
+  shakespeare-macbeth.txt: 100,351 characters
+Total characters: 375,546
+Unique characters: 74
+Vocabulary: "\n !&'(),-.01234569:;?ABCDEFGHIJKLMNOPQRSTVWYZ[]abcdefghijklmnopqrstuvwxyzæ"
+char_to_idx (first 10): {'\n': 0, ' ': 1, '!': 2, '&': 3, "'": 4, '(': 5, ')': 6, ',': 7, '-': 8, '.': 9}
+idx_to_char (first 10): {0: '\n', 1: ' ', 2: '!', 3: '&', 4: "'", 5: '(', 6: ')', 7: ',', 8: '-', 9: '.'}
+Sequences: 125,169  X shape=(125169, 40)  y shape=(125169,)
+Example sequence -> target:
+  '[The Tragedie of Julius Caesar by Willia' -> 'm'
+  'e Tragedie of Julius Caesar by William S' -> 'h'
+  'ragedie of Julius Caesar by William Shak' -> 'e'
+Model: "char_lstm"
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━┓
+┃ Layer (type)                    ┃ Output Shape           ┃       Param # ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━┩
+│ char_embedding (Embedding)      │ (None, 40, 64)         │         4,736 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ lstm_1 (LSTM)                   │ (None, 40, 256)        │       328,704 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dropout_1 (Dropout)             │ (None, 40, 256)        │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ lstm_2 (LSTM)                   │ (None, 256)            │       525,312 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dropout_2 (Dropout)             │ (None, 256)            │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ next_char (Dense)               │ (None, 74)             │        19,018 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘
+ Total params: 877,770 (3.35 MB)
+ Trainable params: 877,770 (3.35 MB)
+ Non-trainable params: 0 (0.00 B)
+Epoch 1/30
+465/465 - 161s - 345ms/step - accuracy: 0.2915 - loss: 2.5665 - val_accuracy: 0.3905 - val_loss: 2.1172 - learning_rate: 0.0020
+Epoch 2/30
+465/465 - 155s - 333ms/step - accuracy: 0.4286 - loss: 1.9808 - val_accuracy: 0.4461 - val_loss: 1.8925 - learning_rate: 0.0020
+Epoch 3/30
+465/465 - 157s - 337ms/step - accuracy: 0.4747 - loss: 1.7995 - val_accuracy: 0.4797 - val_loss: 1.7811 - learning_rate: 0.0020
+Epoch 4/30
+465/465 - 162s - 349ms/step - accuracy: 0.5032 - loss: 1.6892 - val_accuracy: 0.4981 - val_loss: 1.7195 - learning_rate: 0.0020
+Epoch 5/30
+
+--- sample after epoch 5 (T=0.5) ---
+Ham. To be, or not to be, that is the Qu|eene with his health,
+When euery me heare the dead Brutus and some man
+
+   Cassi. That is for my Lord,
+When his is the place of Sommend with me,
+And a
+
+465/465 - 167s - 358ms/step - accuracy: 0.5240 - loss: 1.6105 - val_accuracy: 0.5078 - val_loss: 1.6940 - learning_rate: 0.0020
+Epoch 6/30
+465/465 - 156s - 335ms/step - accuracy: 0.5389 - loss: 1.5492 - val_accuracy: 0.5137 - val_loss: 1.6746 - learning_rate: 0.0020
+Epoch 7/30
+465/465 - 152s - 328ms/step - accuracy: 0.5519 - loss: 1.4961 - val_accuracy: 0.5168 - val_loss: 1.6690 - learning_rate: 0.0020
+Epoch 8/30
+465/465 - 201s - 431ms/step - accuracy: 0.5625 - loss: 1.4524 - val_accuracy: 0.5181 - val_loss: 1.6645 - learning_rate: 0.0020
+Epoch 9/30
+465/465 - 150s - 323ms/step - accuracy: 0.5737 - loss: 1.4108 - val_accuracy: 0.5257 - val_loss: 1.6640 - learning_rate: 0.0020
+Epoch 10/30
+
+--- sample after epoch 10 (T=0.5) ---
+Ham. To be, or not to be, that is the Qu|eene with it,
+But where the Messala, and the selfe are the Commons,
+And vnchastion in the Pountry and from me,
+And vnfortiall heares my deares of him
+
+
+465/465 - 156s - 335ms/step - accuracy: 0.5817 - loss: 1.3749 - val_accuracy: 0.5259 - val_loss: 1.6677 - learning_rate: 0.0020
+Epoch 11/30
+
+Epoch 11: ReduceLROnPlateau reducing learning rate to 0.0010000000474974513.
+465/465 - 153s - 329ms/step - accuracy: 0.5898 - loss: 1.3439 - val_accuracy: 0.5243 - val_loss: 1.6693 - learning_rate: 0.0020
+Epoch 12/30
+465/465 - 210s - 451ms/step - accuracy: 0.6115 - loss: 1.2691 - val_accuracy: 0.5289 - val_loss: 1.6713 - learning_rate: 0.0010
+Epoch 13/30
+
+Epoch 13: ReduceLROnPlateau reducing learning rate to 0.0005000000237487257.
+465/465 - 161s - 346ms/step - accuracy: 0.6218 - loss: 1.2282 - val_accuracy: 0.5296 - val_loss: 1.6804 - learning_rate: 0.0010
+Epoch 14/30
+465/465 - 155s - 333ms/step - accuracy: 0.6350 - loss: 1.1827 - val_accuracy: 0.5332 - val_loss: 1.6798 - learning_rate: 5.0000e-04
+Epoch 14: early stopping
+Restoring model weights from the end of the best epoch: 9.
+
+Seed: 'Ham. To be, or not to be, that is the Qu'
+
+===== temperature 0.2 =====
+Ham. To be, or not to be, that is the Queene the selfe,
+The serue the street of the street Of the Senall,
+That he haue should be good in the selfe,
+And the present did me the Conueressience
+To make the father then the worst of the Senall,
+And the present of the street me to the Contraine,
+And the free my Lord
+
+   Cassi. I haue not me what he we would haue heere
+
+   Cassi. The euery will the father of the Soule,
+And then the prechaces of
+
+===== temperature 0.7 =====
+Ham. To be, or not to be, that is the Queene
+To come the Contryus name. I haue should ele day,
+The Flames made of Caesar, that is done that:
+Should I haue should be in excord Doore my Lord
+
+   Ham. That I doe we friends, that hath heere then:
+Be doe the precon'd with the witne.
+
+Exeunt.
+
+
+Scena Scan. Get Scaena man
+
+   Bru. But welcome, or liue of my death,
+That shall be done vnto this Heauen to the Conuille,
+For more they way bright in
+
+===== temperature 1.2 =====
+Ham. To be, or not to be, that is the Queene
+or I further thinke did out him in'tatast Vnda, not if sleepe,
+And that prophoe, sife shall a words: Madne him:
+Sir, Sifiill, what we?
+  Sol. My by me, our thands eyes vn'twoosigely
+
+   Bar. No, to a Kenare Ssot,
+When you kne iust loads, her heart begol'd
+What daide Messenoull King, Lucolly?
+  Oll. I me in heart words: in common.
+
+  Bru. Treech, hearke, I am speepe feare througriuene'ne
+Nog, 
+

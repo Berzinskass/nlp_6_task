@@ -1,0 +1,23 @@
+{
+  "author": "William Shakespeare",
+  "files": {
+    "shakespeare-caesar.txt": 112310,
+    "shakespeare-hamlet.txt": 162881,
+    "shakespeare-macbeth.txt": 100351
+  },
+  "total_characters": 375546,
+  "unique_characters": 74,
+  "vocabulary": "\n !&'(),-.01234569:;?ABCDEFGHIJKLMNOPQRSTVWYZ[]abcdefghijklmnopqrstuvwxyz\u00e6",
+  "num_sequences": 125169,
+  "seq_len": 40,
+  "step": 3,
+  "seed_text": "Ham. To be, or not to be, that is the Qu",
+  "training_seconds": 2294.8,
+  "epochs_run": 14,
+  "best_epoch": 9,
+  "best_val_loss": 1.6640278100967407,
+  "best_val_accuracy": 0.5257270932197571,
+  "train_loss_at_best": 1.4107708930969238,
+  "train_accuracy_at_best": 0.5737400054931641,
+  "params": 877770
+}

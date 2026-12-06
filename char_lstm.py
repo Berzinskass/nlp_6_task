@@ -278,7 +278,12 @@ def main():
         f.write(f"Generated characters per sample: {GEN_LENGTH}\n\n")
         for t, gen in samples.items():
             f.write(f"===== temperature {t} =====\n{seed_text}{gen}\n\n")
-    with open(os.path.join(OUT_DIR, "stats.json"), "w") as f:
+    stats_path = os.path.join(OUT_DIR, "stats.json")
+    if args.generate_only and os.path.exists(stats_path):
+        # Keep the training statistics recorded by the original run.
+        with open(stats_path) as f:
+            stats = {**json.load(f), **stats}
+    with open(stats_path, "w") as f:
         json.dump(stats, f, indent=2)
 
 

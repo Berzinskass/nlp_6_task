@@ -32,8 +32,8 @@ The vocabulary (sorted) is:
 ```
 
 The texts are First Folio–style editions with early-modern spelling ("vnfold", "liue", "haue",
-"Scoena"), where *u/v* and *i/j* are used interchangeably. This is why there is no capital `U`, `X`
-or `J` and no digits 7 and 8 in the vocabulary. The plays are formatted as drama: act/scene headers
+"Scoena"), where *u/v* and *i/j* are used interchangeably. This is why the vocabulary has no capital `U`
+or `X`, `j` occurs only twice and `J` once, and the digits 7 and 8 never occur. The plays are formatted as drama: act/scene headers
 ("Actus Primus. Scoena Prima."), stage directions ("Enter …", "Exeunt."), and indented, abbreviated
 speaker names ("  Ham.", "  Bru.", "  Macb."), followed by verse lines. Case and punctuation were
 kept on purpose, so that the model could learn this layout as well as the words.

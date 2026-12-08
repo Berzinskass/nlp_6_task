@@ -1,0 +1,46 @@
+{
+  "letters_share": 0.7497323896406831,
+  "upper_share": 0.056749372913038616,
+  "rare_chars": {
+    "[": 13,
+    "J": 1,
+    "5": 2,
+    "9": 4,
+    "]": 13,
+    "\u00e6": 2,
+    "4": 16,
+    "j": 2,
+    "Z": 1,
+    "6": 1,
+    "0": 1
+  },
+  "lines": 11735,
+  "per_play_words": {
+    "shakespeare-caesar.txt": 25833,
+    "shakespeare-hamlet.txt": 37360,
+    "shakespeare-macbeth.txt": 23140
+  },
+  "sample_stats": {
+    "0.2": {
+      "words": 79,
+      "valid_share": 0.9367088607594937,
+      "distinct_share": 0.4936708860759494,
+      "repeated_bigrams": 14,
+      "the_share": 0.24050632911392406
+    },
+    "0.7": {
+      "words": 77,
+      "valid_share": 0.9090909090909091,
+      "distinct_share": 0.7272727272727273,
+      "repeated_bigrams": 2,
+      "the_share": 0.06493506493506493
+    },
+    "1.2": {
+      "words": 70,
+      "valid_share": 0.7,
+      "distinct_share": 0.8714285714285714,
+      "repeated_bigrams": 0,
+      "the_share": 0.0
+    }
+  }
+}

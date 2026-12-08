@@ -7,14 +7,9 @@
 \usepackage{jmlr2e}
 \usepackage{amsmath}
 \usepackage{booktabs}
-\usepackage{needspace}
 \usepackage[T1]{fontenc}
 \usepackage{textcomp}
 \usepackage{hyperref}
-\usepackage{algorithm,algorithmic}
-
-\renewcommand{\algorithmicrequire}{\textbf{Input:}}
-\renewcommand{\algorithmicensure}{\textbf{Output:}}
 
 % ---------------------------------------------------------------------------
 % >>> Fill in your details here (used in the heading, title block and footer)
@@ -27,7 +22,7 @@
 \newcommand{\sq}[1]{`\texttt{#1}'}        % quoted literal
 
 % Heading arguments are {volume}{year}{pages}{submitted}{published}{author-full-names}
-\jmlrheading{1}{2026}{1-13}{12/26}{12/26}{\myname}
+\jmlrheading{1}{2026}{1-6}{12/26}{12/26}{\myname}
 
 % Short headings should be running head and authors last names
 \ShortHeadings{Character-Level Text Generation with an LSTM}{\mylastname}
@@ -48,135 +43,79 @@
 \maketitle
 
 \begin{abstract}%   <- trailing '%' for backward compatibility of .sty file
-This report describes a character-level language model based on a Long
-Short-Term Memory (LSTM) network that generates text in the style of William
-Shakespeare. The model was trained on the three Shakespeare plays in the NLTK
-Gutenberg corpus (\emph{Julius Caesar}, \emph{Hamlet} and \emph{Macbeth};
-375{,}546 characters, 74 distinct characters). Overlapping 40-character
-windows serve as inputs and the following character as the target. A two-layer
-LSTM with 256 units per layer (0.88\,M parameters) reached a validation
-cross-entropy of 1.664 nats per character (perplexity $\approx 5.3$) and a
-next-character accuracy of 52.6\%. Text generated from the same seed at
-temperatures 0.2, 0.7 and 1.2 shows the expected trade-off. Low temperature
-produces correctly spelled but highly repetitive text (94\% real words, 14
-repeated word pairs). High temperature produces diverse but often misspelled
-text (70\% real words). The middle temperature gives the most play-like
-output. At every temperature the model reproduces Early Modern English spelling
-and the layout of a play script, but it stays coherent only over a few words.
+We trained a character-level LSTM language model on the three Shakespeare
+plays in the NLTK Gutenberg corpus (375{,}546 characters, 74 distinct
+characters). The model predicts the next character from the previous 40. A
+two-layer LSTM reached a validation cross-entropy of 1.664 nats per character
+and a next-character accuracy of 52.6\%. We generated text from the same seed
+at temperatures 0.2, 0.7 and 1.2. At low temperature the text is correctly
+spelled but repetitive. At high temperature it is diverse but full of
+misspellings. A temperature of 0.7 gave the best balance.
 \end{abstract}
 
 \begin{keywords}
-  Text Generation, Character-Level Language Model, LSTM, Sampling Temperature,
-  Gutenberg Corpus
+  Text Generation, Character-Level Language Model, LSTM, Sampling Temperature
 \end{keywords}
 
 % ===========================================================================
 \section{Introduction}
 % ===========================================================================
 
-A \emph{language model} assigns a probability to the next symbol of a sequence
-given the symbols before it. Once trained, it can generate new text: we
-repeatedly sample a symbol from the predicted distribution and append it to the
-input. In a \emph{character-level} model the symbols are single characters.
-The vocabulary is then tiny (tens of symbols rather than tens of thousands of
-words), there are no out-of-vocabulary words, and the model must learn
-spelling, punctuation and formatting as well as word order.
-
-Recurrent neural networks (RNNs) process a sequence one step at a time and
-carry a hidden state that summarises the past. Plain RNNs struggle to learn
-long-range dependencies because gradients vanish or explode as they flow back
-through many time steps \citep{pascanu:13}. The Long Short-Term Memory cell
-\citep{hochreiter:97} adds a gated, additive cell state that lets information
-and gradients persist over many steps. Character-level LSTMs are a standard
-example of neural text generation: they learn to imitate the style and surface
-structure of a corpus remarkably well \citep{graves:13, karpathy:15,
-hapke:19}.
-
-The aim of this assignment was to build such a model for texts by one author
-from the NLTK Gutenberg corpus. We created character-to-index and
-index-to-character dictionaries, built overlapping 40-character training
-sequences, trained an LSTM to predict the next character, and generated text at
-three sampling temperatures from a common seed.
-Section~\ref{sec:data} describes the corpus, Section~\ref{sec:method} the data
-preparation, model and sampling procedure, Section~\ref{sec:results} the
-training results and generated text, and Section~\ref{sec:conclusions} the
-challenges, limitations and possible improvements.
+A character-level language model predicts the next character of a text from
+the characters before it. New text is generated by repeatedly sampling a
+character and appending it to the input. The vocabulary is tiny, but the model
+must learn spelling, punctuation and layout itself. Long Short-Term Memory
+(LSTM) networks \citep{hochreiter:97} are well suited to this, because their
+gated cell state carries information across many time steps
+\citep{karpathy:15, hapke:19}. Our task was to build such a model for one
+author from the NLTK Gutenberg corpus. We created the character dictionaries
+and 40-character training sequences, trained an LSTM, and compared text
+generated at three sampling temperatures.
 
 % ===========================================================================
 \section{Data}\label{sec:data}
 % ===========================================================================
 
-\subsection{Data set}
-
-The NLTK Gutenberg corpus \citep{bird:09} contains 18 public-domain texts by 12
-authors. We chose \textbf{William Shakespeare}, the only author in the corpus
-with several dramatic works, and used all three of his plays that the corpus
-contains (Table~\ref{tab:texts}). The raw texts were concatenated, separated by
-one blank line, into a single training string. Case, punctuation and
-whitespace were kept unchanged, so that the model could also learn the visual
-layout of a play script.
+We used all three plays by \textbf{William Shakespeare} in the NLTK Gutenberg
+corpus \citep{bird:09}, listed in Table~\ref{tab:texts}. The raw texts were
+joined with a blank line between them, keeping case, punctuation and line
+breaks, so the model could also learn the layout of a play script. The
+training corpus has \textbf{375{,}546 characters} and \textbf{74 distinct
+characters}: 50 letters, 13 punctuation and bracket symbols, 8 digits, the
+space, the newline and \ch{\ae}.
 
 \begin{table}[htbp]
 \centering
-\begin{tabular}{llcrr}
+\begin{tabular}{llcr}
 \toprule
-NLTK file & Title & Year & Characters & Words \\
+NLTK file & Title & Year & Characters \\
 \midrule
-\ch{shakespeare-caesar.txt}  & \emph{The Tragedie of Julius Caesar} & 1599 & 112{,}310 & 25{,}833 \\
-\ch{shakespeare-hamlet.txt}  & \emph{The Tragedie of Hamlet}        & 1599 & 162{,}881 & 37{,}360 \\
-\ch{shakespeare-macbeth.txt} & \emph{The Tragedie of Macbeth}       & 1603 & 100{,}351 & 23{,}140 \\
+\ch{shakespeare-caesar.txt}  & \emph{The Tragedie of Julius Caesar} & 1599 & 112{,}310 \\
+\ch{shakespeare-hamlet.txt}  & \emph{The Tragedie of Hamlet}        & 1599 & 162{,}881 \\
+\ch{shakespeare-macbeth.txt} & \emph{The Tragedie of Macbeth}       & 1603 & 100{,}351 \\
 \midrule
-\multicolumn{3}{l}{Training corpus (concatenated)} & \textbf{375{,}546} & 86{,}333 \\
+\multicolumn{3}{l}{Training corpus (joined)} & \textbf{375{,}546} \\
 \bottomrule
 \end{tabular}
-\caption{Texts used for training. The year is the one in each text's title
-line. Words are NLTK tokens and include punctuation.}
+\caption{Texts used for training.}
 \label{tab:texts}
 \end{table}
 
-\noindent The training corpus contains \textbf{375{,}546 characters} in total,
-with \textbf{74 distinct characters}: 50 letters (24 upper-case and 26
-lower-case), 13 punctuation and bracket symbols, 8 digits, the space and the
-newline, and the ligature \ch{\ae}.
-
-\subsection{Exploratory data analysis}
-
-The texts follow the spelling and layout of the 1623 First Folio. Each play
-opens with a bracketed title line (\sq{[The Tragedie of Hamlet by William
-Shakespeare 1599]}). It continues with act and scene headers in Latin
-(\sq{Actus Primus. Scoena Prima.}), stage directions (\sq{Enter Barnardo and
-Francisco two Centinels.}, \sq{Exeunt.}), and speeches introduced by an
-indented, abbreviated speaker name followed by verse:
-
-\begin{verbatim}
-  Barnardo. Who's there?
-  Fran. Nay answer me: Stand & vnfold
-your selfe
-\end{verbatim}
-
-The spelling is Early Modern: \emph{u} and \emph{v} are used by position rather
-than by sound (\emph{vnfold, haue, liue}), and \emph{i} stands for \emph{j}.
-The vocabulary shows this directly. There is no capital \ch{U} or \ch{X} at
-all, the letter \ch{j} occurs only twice and \ch{J} once, and the digits
-\ch{7} and \ch{8} never occur.
-
-Figure~\ref{fig:chars} shows the 30 most frequent characters. The space
-(17.4\%) and \ch{e} (9.8\%) dominate, and letters make up 75.0\% of all
-characters. The distribution has a long tail: 11 characters (\ch{[}, \ch{]},
-\ch{J}, \ch{j}, \ch{Z}, \ch{\ae} and five digits) occur fewer than 20 times
-each. Capital letters account for 5.7\% of the corpus, far more than in modern
-prose. This is because speaker names, many nouns and every verse line begin
-with a capital letter. The corpus has 11{,}735 lines, about 32 characters per
-line, which reflects short verse lines and short speeches. Since the 40-character
-input window is a little longer than an average line, the model usually sees at
-least one line break in its context.
+The texts use First Folio spelling and layout: \emph{u/v} and \emph{i/j} are
+used by position (\emph{vnfold, haue, liue}), so there is no capital \ch{U} or
+\ch{X} at all. Speeches start with an indented, abbreviated speaker name
+(\sq{  Fran. Nay answer me: Stand \& vnfold}), and the plays contain act
+headers (\sq{Actus Primus. Scoena Prima.}) and stage directions
+(\sq{Exeunt.}). The space (17.4\%) and \ch{e} (9.8\%) are the most frequent
+characters (Figure~\ref{fig:chars}). Eleven characters, including \ch{J},
+\ch{Z} and most digits, occur fewer than 20 times each. An average line is 32
+characters long, so a 40-character window usually contains a line break.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=\textwidth]{figures/char_frequency}
-\caption{Relative frequency of the 30 most common characters in the training
-corpus. \ch{\textvisiblespace} is the space and \ch{\textbackslash n} the
-newline.}
+\includegraphics[width=0.9\textwidth]{figures/char_frequency}
+\caption{The 30 most frequent characters
+(\ch{\textvisiblespace} = space, \ch{\textbackslash n} = newline).}
 \label{fig:chars}
 \end{figure}
 
@@ -184,214 +123,102 @@ newline.}
 \section{Methodology}\label{sec:method}
 % ===========================================================================
 
-The whole pipeline is implemented in Python with TensorFlow/Keras 2.22 and NLTK
-3.10. It is in the script \ch{char\_lstm.py}, whose key parts are listed in
-Appendix~B. All random seeds were set to 42.
+The code is in the script \ch{char\_lstm.py}, written in Python with
+TensorFlow, Keras and NLTK. All random seeds were set to 42.
 
-\subsection{Character-to-index and index-to-character dictionaries}
+\begin{sloppypar}
+\paragraph{Dictionaries.} The distinct characters were collected with
+\ch{sorted(set(text))}. \ch{char\_to\_idx} maps each character to its position
+in this sorted list (\ch{\textbackslash n}$\to$0,
+\ch{\textvisiblespace}$\to$1, \ch{!}$\to$2, \ldots, \ch{\ae}$\to$73).
+\ch{idx\_to\_char} is its inverse, built by swapping keys and values. The first
+dictionary encodes the text into integers. The second decodes the model's
+predictions back into characters. Sorting makes the mapping identical on every
+run, so a saved model can be reused.
+\end{sloppypar}
 
-Neural networks operate on numbers, so each character has to be mapped to an
-integer. The set of distinct characters in the corpus was computed and
-\emph{sorted}, and every character received its position in the sorted list as
-its index:
-\begin{verbatim}
-chars       = sorted(set(text))                        # 74 characters
-char_to_idx = {ch: i for i, ch in enumerate(chars)}    # char -> index
-idx_to_char = {i: ch for ch, i in char_to_idx.items()} # index -> char
-\end{verbatim}
-Sorting makes the mapping deterministic: the same corpus always yields the same
-indices, which is required to reload the saved model and generate with it
-later. The first entries are \ch{\textbackslash n}$\to$0,
-\sq{\textvisiblespace}$\to$1, \ch{!}$\to$2, \ch{\&}$\to$3,
-\ch{'}$\to$4, \ldots, \ch{z}$\to$72, \ch{\ae}$\to$73.
-\ch{char\_to\_idx} \emph{encodes} the corpus and the seed text.
-\ch{idx\_to\_char} is its exact inverse, obtained by swapping keys and values,
-and \emph{decodes} the indices predicted by the model back into text.
+\begin{sloppypar}
+\paragraph{Training sequences.} The encoded text $c_0,\ldots,c_{N-1}$ was cut
+into overlapping windows of 40 characters, taken every 3 characters. Each
+window is one input and the character after it is the target:
+$\mathbf{x}^{(t)} = (c_t,\ldots,c_{t+39})$, $y^{(t)} = c_{t+40}$ for
+$t = 0, 3, 6, \ldots$ For example, \sq{[The Tragedie of Julius Caesar by
+Willia} $\to$ \sq{m}. Neighbouring windows share 37 characters. This gave
+\textbf{125{,}169} sequences. The last 5\% of them were held out as a
+validation set. We used a contiguous block rather than a random split, because
+a random split would put almost identical overlapping windows in both sets.
+\end{sloppypar}
 
-\subsection{Overlapping training sequences}
-
-The corpus was encoded into an integer array $c_0, c_1, \ldots, c_{N-1}$
-($N = 375{,}546$). A window of length $L = 40$ was slid over it with a stride
-of $s = 3$. For every start position $t = 0, 3, 6, \ldots < N-L$ we obtain one
-training pair
-\begin{equation*}
-\mathbf{x}^{(t)} = (c_t, c_{t+1}, \ldots, c_{t+39}), \qquad
-y^{(t)} = c_{t+40},
-\end{equation*}
-so the target is always the character that immediately follows the 40-character
-input. Consecutive windows overlap by 37 characters. This gives
-\textbf{125{,}169} sequences, so $X$ has shape $125{,}169 \times 40$ and $y$ has
-shape $125{,}169$. The first three pairs are:
-\begin{verbatim}
-'[The Tragedie of Julius Caesar by Willia' -> 'm'
-'e Tragedie of Julius Caesar by William S' -> 'h'
-'ragedie of Julius Caesar by William Shak' -> 'e'
-\end{verbatim}
-A stride of 3 instead of 1 cuts the data set and the training time to a third
-while losing little, because neighbouring windows are almost identical anyway.
-Targets are kept as integer class indices rather than one-hot vectors and are
-used with the sparse form of the cross-entropy loss. This is mathematically
-equivalent and needs 74 times less memory for $y$.
-
-The last 5\% of the sequences (6{,}258, the end of \emph{Macbeth}) were held
-out as a validation set. The split is deliberately a \emph{contiguous} block
-rather than a random sample. Overlapping windows share 37 of their 40
-characters, so a random split would place near-duplicate sequences in both sets
-and make the validation loss misleadingly low.
-
-\subsection{Model architecture}
-
-The network (Table~\ref{tab:arch}) maps a sequence of 40 character indices to a
-probability distribution over the 74 possible next characters:
-
-\begin{itemize}
-\item an \textbf{Embedding} layer turns each index into a learned 64-dimensional
-vector (equivalent to a one-hot input followed by a linear layer, but more
-compact);
-\item \textbf{two stacked LSTM layers} with 256 units each. The first returns
-its hidden state at all 40 time steps (\ch{return\_sequences=True}), so the
-second LSTM receives a full sequence. The second returns only its final hidden
-state, a 256-dimensional summary of the context. Both use the standard
-\ch{tanh} activation and \ch{sigmoid} gates;
-\item a \textbf{Dropout} layer with rate 0.2 after each LSTM, for
-regularisation \citep{srivastava:14};
-\item a fully connected \textbf{Dense} output layer with 74 units and a
-\textbf{softmax} activation.
-\end{itemize}
+\paragraph{Model.} The network (Table~\ref{tab:arch}) has an Embedding layer
+(64 dimensions), two stacked LSTM layers with 256 units each, dropout of 0.2
+after each LSTM \citep{srivastava:14}, and a softmax output over the 74
+characters. The first LSTM passes its output at every time step to the second.
+The second passes only its final state to the output layer. Training minimised
+sparse categorical cross-entropy with Adam \citep{kingma:15} (learning rate
+0.002, gradient clipping at norm 1.0, batch size 256, at most 30 epochs). The
+learning rate was halved after 2 epochs without validation improvement, and
+training stopped after 5 such epochs, keeping the best weights.
 
 \begin{table}[htbp]
 \centering
-\begin{tabular}{lllr}
+\begin{tabular}{lll r}
 \toprule
-Layer & Type & Output shape & Parameters \\
+Layer & Configuration & Output shape & Parameters \\
 \midrule
-\ch{char\_embedding} & Embedding (74 $\to$ 64)      & (40, 64)  & 4{,}736 \\
-\ch{lstm\_1}         & LSTM, 256 units, sequences   & (40, 256) & 328{,}704 \\
-\ch{dropout\_1}      & Dropout, rate 0.2            & (40, 256) & 0 \\
-\ch{lstm\_2}         & LSTM, 256 units, last state  & (256)     & 525{,}312 \\
-\ch{dropout\_2}      & Dropout, rate 0.2            & (256)     & 0 \\
-\ch{next\_char}      & Dense, 74 units, softmax     & (74)      & 19{,}018 \\
+Embedding & 74 $\to$ 64             & (40, 64)  & 4{,}736 \\
+LSTM      & 256 units, all steps    & (40, 256) & 328{,}704 \\
+Dropout   & rate 0.2                & (40, 256) & 0 \\
+LSTM      & 256 units, last step    & (256)     & 525{,}312 \\
+Dropout   & rate 0.2                & (256)     & 0 \\
+Dense     & 74 units, softmax       & (74)      & 19{,}018 \\
 \midrule
-\multicolumn{3}{l}{Total (all trainable)} & \textbf{877{,}770} \\
+\multicolumn{3}{l}{Total} & \textbf{877{,}770} \\
 \bottomrule
 \end{tabular}
-\caption{Architecture of the character-level LSTM (batch dimension omitted).}
+\caption{Model architecture.}
 \label{tab:arch}
 \end{table}
 
-\subsection{Training}
-
-The model was trained to minimise the sparse categorical cross-entropy between
-the predicted distribution and the true next character. We used the Adam
-optimiser \citep{kingma:15} with learning rate 0.002 and gradient clipping
-(global norm 1.0), which guards against the exploding gradients RNNs are prone
-to \citep{pascanu:13}. Batches had 256 sequences (465 updates per epoch), and
-the training data was reshuffled every epoch. Three callbacks controlled the
-run. \ch{ReduceLROnPlateau} halved the learning rate after 2 epochs without a
-validation improvement. \ch{EarlyStopping} stopped training after 5 such epochs
-and restored the best weights. \ch{ModelCheckpoint} saved the best model. At
-most 30 epochs were allowed. Training ran on 4 CPU cores.
-
-\subsection{Text generation with temperature}
-
-Generation is autoregressive (Algorithm~\ref{alg:gen}). The 40-character seed
-is encoded, the model predicts the next-character distribution $\mathbf{p}$,
-one character is \emph{sampled} from it, and the window slides one position to
-include the new character. The \emph{temperature} $T > 0$ rescales the
-distribution before sampling:
-\begin{equation*}
-p_i^{(T)} = \frac{\exp\!\left(\log p_i / T\right)}{\sum_{j}\exp\!\left(\log p_j / T\right)}
-          = \frac{p_i^{1/T}}{\sum_j p_j^{1/T}} .
-\end{equation*}
-$T = 1$ leaves $\mathbf{p}$ unchanged. $T < 1$ sharpens it towards the most
-likely character, and greedy decoding is the limit $T \to 0$. $T > 1$ flattens
-it towards the uniform distribution \citep{chollet:21}. We generated three
-samples with $T \in \{0.2, 0.7, 1.2\}$, all from the same seed (the opening of
-Hamlet's soliloquy in the corpus, \sq{Ham. To be, or not to be, that is the
-Qu}). Each sample has 400 characters and uses the same random-number seed, so
-the samples differ only through $T$.
-
-\begin{algorithm}[htbp]
-\begin{algorithmic}[1]
-\REQUIRE trained model $f$; seed string $s$ of length 40; temperature $T$;
-length $n$; dictionaries \ch{char\_to\_idx}, \ch{idx\_to\_char}.
-\ENSURE generated string $g$ of $n$ characters.
-\STATE $w \leftarrow$ [\ch{char\_to\_idx}$[c]$ for $c$ in $s$] \COMMENT{encode the seed}
-\STATE $g \leftarrow$ empty string
-\FOR{$k = 1$ \TO $n$}
-  \STATE $\mathbf{p} \leftarrow f(w)$ \COMMENT{distribution over 74 characters}
-  \STATE $\mathbf{q} \leftarrow \mathrm{softmax}(\log \mathbf{p} \,/\, T)$
-  \STATE draw index $i \sim \mathrm{Categorical}(\mathbf{q})$
-  \STATE append \ch{idx\_to\_char}$[i]$ to $g$
-  \STATE $w \leftarrow (w_2, \ldots, w_{40}, i)$ \COMMENT{slide the window}
-\ENDFOR
-\end{algorithmic}
-\caption{Autoregressive character generation with temperature sampling.}
-\label{alg:gen}
-\end{algorithm}
+\paragraph{Generation.} Starting from a 40-character seed, the model predicts
+a probability $p_i$ for each next character. One character is sampled, and the
+window shifts by one. Before sampling, the probabilities are rescaled by the
+temperature $T$: $p_i^{(T)} \propto p_i^{1/T}$ \citep{chollet:21}. $T<1$ makes
+the most likely characters even more likely, and $T>1$ flattens the
+distribution. We generated 400 characters at $T = 0.2$, $0.7$ and $1.2$ from
+the same seed, \sq{Ham. To be, or not to be, that is the Qu}, with the same
+random seed.
 
 % ===========================================================================
 \section{Results}\label{sec:results}
 % ===========================================================================
 
-\subsection{Training}
-
-Each epoch took about 155\,s. Figure~\ref{fig:training} and
-Table~\ref{tab:training} show the learning curves. The validation loss fell
-quickly during the first five epochs and then flattened. It reached its minimum
-of \textbf{1.664} at epoch~9 (validation accuracy \textbf{52.6\%}). After that
-the training loss kept falling (1.41 $\to$ 1.18) while the validation loss rose
-slightly, which is a clear sign of overfitting. The learning rate was halved
-twice, after epochs 11 and 13. Early stopping ended the run after 14 epochs
-(38 minutes) and restored the epoch-9 weights, which were used for all the
-generated text. A validation loss of 1.664 nats corresponds to a per-character
-perplexity of $e^{1.664} \approx 5.3$. The model is about as uncertain as a
-uniform choice among five characters, compared with 74 for random guessing,
-and its top-1 prediction is correct for more than half of unseen characters.
+\paragraph{Training.} One epoch took about 155\,s on a 4-core CPU.
+Figure~\ref{fig:training} shows the learning curves. The validation loss was
+lowest at epoch 9: \textbf{1.664} (perplexity $e^{1.664}\approx 5.3$) with a
+next-character accuracy of \textbf{52.6\%}, compared with 1.4\% for random
+guessing. After that the model overfitted: the training loss kept falling while
+the validation loss rose slightly. Early stopping ended training after 14
+epochs and restored the epoch-9 weights.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/training_curves}
-\caption{Training (solid) and validation (dashed) loss and accuracy per epoch.
-The dotted line marks epoch 9, which had the lowest validation loss; its
-weights were restored by early stopping.}
+\caption{Training (solid) and validation (dashed) loss and accuracy. The dotted
+line marks epoch 9, the best epoch.}
 \label{fig:training}
 \end{figure}
 
-\begin{table}[htbp]
-\centering
-\begin{tabular}{rccccl}
-\toprule
-Epoch & Train loss & Train acc. & Val. loss & Val. acc. & Learning rate \\
-\midrule
-1  & 2.567 & 29.1\% & 2.117 & 39.1\% & 0.002 \\
-3  & 1.799 & 47.5\% & 1.781 & 48.0\% & 0.002 \\
-5  & 1.610 & 52.4\% & 1.694 & 50.8\% & 0.002 \\
-7  & 1.496 & 55.2\% & 1.669 & 51.7\% & 0.002 \\
-\textbf{9} & \textbf{1.411} & \textbf{57.4\%} & \textbf{1.664} & \textbf{52.6\%} & 0.002 \\
-11 & 1.344 & 59.0\% & 1.669 & 52.4\% & 0.002 \\
-12 & 1.269 & 61.2\% & 1.671 & 52.9\% & 0.001 \\
-14 & 1.183 & 63.5\% & 1.680 & 53.3\% & 0.0005 \\
-\bottomrule
-\end{tabular}
-\caption{Selected epochs of the training run (best epoch in bold).}
-\label{tab:training}
-\end{table}
+\paragraph{Generated text.} The first lines of each sample are shown below.
+Each starts with the 40-character seed. The full samples are in
+\ch{outputs/samples.txt}.
 
-\subsection{Generated text}
-
-The beginning of each sample is shown below; the first 40 characters are the
-seed. The full 400-character samples are in Appendix~A.
-
-\medskip
+{\small
 \noindent\begin{minipage}{\textwidth}
 \textbf{$T = 0.2$}
 \begin{verbatim}
 Ham. To be, or not to be, that is the Queene the selfe,
 The serue the street of the street Of the Senall,
 That he haue should be good in the selfe,
-And the present did me the Conueressience
-To make the father then the worst of the Senall,
 \end{verbatim}
 \end{minipage}
 \smallskip
@@ -402,8 +229,6 @@ To make the father then the worst of the Senall,
 Ham. To be, or not to be, that is the Queene
 To come the Contryus name. I haue should ele day,
 The Flames made of Caesar, that is done that:
-Should I haue should be in excord Doore my Lord
-
    Ham. That I doe we friends, that hath heere then:
 \end{verbatim}
 \end{minipage}
@@ -415,288 +240,83 @@ Should I haue should be in excord Doore my Lord
 Ham. To be, or not to be, that is the Queene
 or I further thinke did out him in'tatast Vnda, not if sleepe,
 And that prophoe, sife shall a words: Madne him:
-Sir, Sifiill, what we?
   Sol. My by me, our thands eyes vn'twoosigely
 \end{verbatim}
 \end{minipage}
 \smallskip
 
+}
 
-To support the qualitative evaluation with numbers, each sample's words were
-compared with the word list of the three plays (Table~\ref{tab:samples}).
-\emph{Real words} is the share of generated words that occur in the corpus.
-\emph{Distinct words} is the ratio of distinct words to all words.
-\emph{Repeated bigrams} counts how often a word pair occurs again after its
-first occurrence.
+Table~\ref{tab:samples} gives simple statistics for each sample: the share of
+generated words that occur in the three plays, the share of distinct words,
+and the number of word pairs that occur more than once.
 
 \begin{table}[htbp]
 \centering
-\begin{tabular}{cccccc}
+\begin{tabular}{cccc}
 \toprule
-$T$ & Words & Real words & Distinct words & Repeated bigrams & Share of ``the'' \\
+$T$ & Real words & Distinct words & Repeated word pairs \\
 \midrule
-0.2 & 79 & \textbf{94\%} & 49\%          & 14         & 24\% \\
-0.7 & 77 & 91\%          & 73\%          & 2          & 6\%  \\
-1.2 & 70 & 70\%          & \textbf{87\%} & \textbf{0} & 0\%  \\
+0.2 & \textbf{94\%} & 49\%          & 14 \\
+0.7 & 91\%          & 73\%          & 2  \\
+1.2 & 70\%          & \textbf{87\%} & \textbf{0} \\
 \bottomrule
 \end{tabular}
-\caption{Simple statistics of the three 400-character samples.}
+\caption{Statistics of the three 400-character samples.}
 \label{tab:samples}
 \end{table}
 
-\subsection{Qualitative evaluation}
+\paragraph{Qualitative evaluation.} At every temperature the model reproduces
+Folio spelling (\emph{haue, heere, vnto, Heauen}). It also reproduces the play
+layout: line breaks, indented speaker names (\emph{Ham.}, \emph{Bru.},
+\emph{Cassi.}) and stage directions (\emph{Exeunt.}). \emph{Grammar} is correct
+only in short phrases (\emph{``The Flames made of Caesar''}). Longer clauses
+break down (\emph{``I haue not me what he we would haue heere''}).
+\emph{Coherence} does not go beyond a few words. There is no topic, and
+characters from different plays are mixed: Hamlet's speech is followed by
+Cassius and Brutus from \emph{Julius Caesar}. \emph{Repetition} is strongest at
+$T = 0.2$, which loops on \emph{``the street of the street''}, \emph{the
+Senall} and \emph{the selfe}. There, ``the'' makes up 24\% of all words.
 
-\paragraph{What the model learned.}
-At every temperature the output is recognisably ``Shakespeare-like'' on the
-surface. First, \emph{spelling}: most words are real and written in Folio
-orthography: \emph{haue, heere, vnto, Heauen, liue, euery, selfe, doe, Queene,
-serue}. The model learned the positional u/v rule (\emph{vnto} but
-\emph{Heauen}) purely from character statistics. Second, \emph{layout}: it
-breaks lines at plausible verse lengths, separates speeches by blank lines and
-introduces them with indented speaker names in the correct form (\emph{Ham.},
-\emph{Bru.}, \emph{Cassi.}, \emph{Bar.}). It also writes stage directions
-(\emph{Exeunt.}) and even attempts a scene header (\emph{Scena Scan.}). Third,
-\emph{local syntax}: there are short grammatical fragments such as \emph{``That
-he haue should be good in the selfe''}, \emph{``The Flames made of Caesar, that
-is done that''} and \emph{``But welcome, or liue of my death, / That shall be
-done vnto this Heauen''}.
-
-\paragraph{Coherence.}
-Coherence is poor beyond a few words. No sentence carries a meaning across a
-line break, there is no topic, and characters from different plays are mixed
-freely. Hamlet's soliloquy is answered by \emph{Cassius} and \emph{Brutus} from
-\emph{Julius Caesar}. The model's entire memory is the 40-character window,
-roughly 7--8 words, so it cannot keep anything consistent for longer than
-that.
-
-\paragraph{Grammatical correctness.}
-Grammar is acceptable within word pairs and short phrases, but full clauses
-usually break down: \emph{``I haue not me what he we would haue heere''},
-\emph{``I haue should ele day''}, \emph{``That I doe we friends''}. Function
-words appear in plausible slots and capitalised nouns follow determiners
-(\emph{the Queene, the Soule, my Lord}), but verb agreement and argument
-structure are often wrong (\emph{he haue}).
-
-\paragraph{Repetition.}
-Repetition depends strongly on the temperature. At $T = 0.2$ the model loops on
-high-probability patterns: \emph{``the street of the street''}, \emph{the
-Senall} twice, \emph{And the present} twice, \emph{the father} twice. ``The''
-makes up 24\% of the words and 14 word pairs recur. At $T = 0.7$ only two pairs
-recur, apart from a favourite filler (\emph{I haue should}). At $T = 1.2$
-nothing repeats.
-
-\paragraph{Invented words.}
-Plausible-looking non-words appear at every temperature (\emph{Conueressience,
-Senall, Contraine} at $T = 0.2$; \emph{Contryus, excord, Conuille} at
-$T = 0.7$). At $T = 1.2$ they become frequent and less English-like
-(\emph{vn'twoosigely, througriuene'ne, Lucolly, Ssot}), and the model invents
-speaker names that occur nowhere in the plays (\emph{Sol.}, \emph{Oll.}).
-
-\subsection{Effect of the sampling temperature}
-
-The three samples show the trade-off that temperature controls.
-\textbf{Low temperature ($T = 0.2$)} sharpens the distribution, so the model
-almost always takes its most probable continuation. The text is \emph{safe but
-dull}: it has the highest share of real words (94\%) but the lowest diversity
-(49\% distinct words) and falls into repetitive loops, the typical
-degeneration of likelihood-maximising decoding \citep{holtzman:20}.
-\textbf{Medium temperature ($T = 0.7$)} keeps most of the probability on
-sensible options but still lets less likely characters through. It gave the
-best balance: 91\% real words, varied vocabulary (73\% distinct) and the most
-play-like structure, with several speeches, an \emph{Exeunt} and a new scene.
-\textbf{High temperature ($T = 1.2$)} flattens the distribution, so implausible
-characters get noticeable probability. Diversity is highest (87\% distinct, no
-repetition), but quality drops sharply (70\% real words). Errors also compound:
-one wrong character pushes the 40-character context into an unusual state,
-which makes the next error more likely. In short, low temperature trades
-diversity for correctness, high temperature trades correctness for diversity,
-and for this model a temperature of about 0.5--0.8 gives the most readable
-text.
+\paragraph{Effect of temperature.} Low temperature ($T = 0.2$) almost always
+picks the most likely character. The text is correctly spelled but dull and
+repetitive, which is typical of high-likelihood decoding \citep{holtzman:20}.
+High temperature ($T = 1.2$) gives the most varied text but many non-words
+(\emph{vn'twoosigely}, \emph{Lucolly}) and invented speakers (\emph{Sol.}). One
+wrong character changes the context and makes the next mistake more likely.
+$T = 0.7$ gave the best balance: mostly real words, little repetition, and the
+most play-like structure.
 
 % ===========================================================================
 \section{Conclusions}\label{sec:conclusions}
 % ===========================================================================
 
-We trained a two-layer character-level LSTM on three Shakespeare tragedies and
-used it to generate text at three temperatures. With only 375\,k characters of
-training data, the model learned Early Modern spelling, the format of a play
-script and short-range syntax. It reached a validation perplexity of about 5.3
-per character, but its output is not coherent beyond a few words. The
-sampling temperature controls the trade-off between repetitive but correct
-text (low $T$) and diverse but noisy text (high $T$). A temperature of about
-0.7 worked best.
+A two-layer character-level LSTM trained on 375\,k characters of Shakespeare
+learned spelling, play layout and short-range syntax, but not meaning. The
+temperature trades correctness (low $T$) against diversity (high $T$).
 
-\paragraph{Challenges encountered.}
-(1) \emph{Training time on CPU.} No GPU was available, and the first
-configuration (batch size 128) needed about 225\,s per epoch. We reduced the
-cost by using a window stride of 3, integer inputs with an Embedding layer and
-sparse targets instead of one-hot tensors, a batch size of 256 (about 155\,s
-per epoch), and early stopping, which ended training after 14 of 30 epochs.
-(2) \emph{Slow generation.} Calling the model once per generated character has
-a large per-call overhead. Compiling the forward pass with \ch{tf.function}
-made generation fast.
-(3) \emph{Overfitting.} The model has 0.88\,M parameters and the training data
-is small, so the validation loss stopped improving after epoch 9 while the
-training loss kept falling. We used dropout, learning-rate reduction and early
-stopping with restoration of the best weights.
-(4) \emph{Misleading validation scores.} Overlapping windows make a random
-validation split leak near-duplicate sequences into the validation set, so we
-held out a contiguous block of text instead.
-(5) \emph{Training stability.} We used gradient clipping against exploding
-gradients. The loss curves were smooth throughout.
+\paragraph{Challenges.} Training ran on a CPU only. To shorten it, we used a
+window step of 3, integer inputs with sparse targets instead of one-hot
+vectors, batch size 256 and early stopping. Generating one character at a time
+was slow, so the prediction step was compiled with \ch{tf.function}. The model
+overfitted the small corpus after epoch 9. Dropout, learning-rate reduction and
+early stopping limited this.
 
-\paragraph{Limitations.}
-The model sees only 40 characters, which is too short to keep track of a
-speaker, a topic or even a whole verse line. Working at the character level, it
-spends much of its capacity on spelling, and one wrong character can spoil a
-word, especially at high temperature. The corpus is small, so the model
-overfits after a few epochs and only knows the vocabulary of three plays. Meaning,
-plot and metre are not modelled at all. Plain temperature sampling also keeps
-a long tail of unlikely characters, which occasionally produces non-words even
-at moderate temperatures. Finally, the evaluation is based on one sample per
-temperature.
-
-\needspace{6\baselineskip}
-\paragraph{Possible improvements and further experiments.}
-\begin{itemize}
-\item \emph{A larger training corpus:} the complete works of Shakespeare
-(about 5\,MB), possibly after pre-training on other Early Modern English text
-such as the King James Bible, which is also in the NLTK corpus.
-\item \emph{More model capacity:} three LSTM layers or 512 units. This only
-makes sense together with more data, because the current model already
-overfits.
-\item \emph{Longer context:} windows of 100 or more characters, or a stateful
-LSTM trained with truncated back-propagation through time, so that the hidden
-state carries over from one window to the next.
-\item \emph{Stronger regularisation:} higher dropout, recurrent dropout inside
-the LSTM, or weight decay.
-\item \emph{Word-level or sub-word generation:} with words or byte-pair
-encoding \citep{sennrich:16}, every generated unit is a real word and the same
-window covers more text. The cost is a much larger output vocabulary.
-\item \emph{Better decoding:} top-$k$ or nucleus (top-$p$) sampling
-\citep{holtzman:20} removes the unreliable tail of the distribution and
-reduces non-words at moderate temperatures.
-\item \emph{Transformer models} \citep{vaswani:17}, whose self-attention
-captures long-range dependencies far better than an LSTM.
-\item \emph{Systematic evaluation:} validation perplexity across
-hyperparameter settings, and the share of real words and repetition averaged
-over many seeds at many temperatures.
+\paragraph{Limitations and improvements.} The 40-character context (about 7
+words) is too short to keep a topic or a speaker. Much of the model's capacity
+goes into spelling, and with only three plays it overfits quickly. Possible
+improvements are:
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item a larger corpus, such as the complete works of Shakespeare;
+\item a larger model, together with more data;
+\item a longer context or a stateful LSTM;
+\item stronger regularisation, such as recurrent dropout;
+\item word-level or sub-word generation, so that every generated unit is a
+real word;
+\item top-$k$ or nucleus sampling \citep{holtzman:20};
+\item a Transformer model.
 \end{itemize}
 
-% Acknowledgements should go at the end, before appendices and references
-
 \bibliography{references}
-
-\newpage
-\appendix
-\section*{Appendix A. Full generated samples}
-\label{app:samples}
-
-Seed: \sq{Ham. To be, or not to be, that is the Qu} (40 characters).
-Each sample contains 400 generated characters, which follow directly after the
-seed. All three were generated with the same random seed (42).
-
-\subsection*{Temperature 0.2}
-\noindent\begin{minipage}{\textwidth}\small
-\begin{verbatim}
-Ham. To be, or not to be, that is the Queene the selfe,
-The serue the street of the street Of the Senall,
-That he haue should be good in the selfe,
-And the present did me the Conueressience
-To make the father then the worst of the Senall,
-And the present of the street me to the Contraine,
-And the free my Lord
-
-   Cassi. I haue not me what he we would haue heere
-
-   Cassi. The euery will the father of the Soule,
-And then the prechaces of
-\end{verbatim}
-\end{minipage}
-
-\subsection*{Temperature 0.7}
-\noindent\begin{minipage}{\textwidth}\small
-\begin{verbatim}
-Ham. To be, or not to be, that is the Queene
-To come the Contryus name. I haue should ele day,
-The Flames made of Caesar, that is done that:
-Should I haue should be in excord Doore my Lord
-
-   Ham. That I doe we friends, that hath heere then:
-Be doe the precon'd with the witne.
-
-Exeunt.
-
-
-Scena Scan. Get Scaena man
-
-   Bru. But welcome, or liue of my death,
-That shall be done vnto this Heauen to the Conuille,
-For more they way bright in
-\end{verbatim}
-\end{minipage}
-
-\subsection*{Temperature 1.2}
-\noindent\begin{minipage}{\textwidth}\small
-\begin{verbatim}
-Ham. To be, or not to be, that is the Queene
-or I further thinke did out him in'tatast Vnda, not if sleepe,
-And that prophoe, sife shall a words: Madne him:
-Sir, Sifiill, what we?
-  Sol. My by me, our thands eyes vn'twoosigely
-
-   Bar. No, to a Kenare Ssot,
-When you kne iust loads, her heart begol'd
-What daide Messenoull King, Lucolly?
-  Oll. I me in heart words: in common.
-
-  Bru. Treech, hearke, I am speepe feare througriuene'ne
-Nog,
-\end{verbatim}
-\end{minipage}
-
-\section*{Appendix B. Key parts of the implementation}
-\label{app:code}
-
-{\footnotesize
-\begin{verbatim}
-# Corpus: three Shakespeare plays from the NLTK Gutenberg corpus
-text = "\n\n".join(gutenberg.raw(f) for f in
-                   ["shakespeare-caesar.txt", "shakespeare-hamlet.txt",
-                    "shakespeare-macbeth.txt"])
-
-# Dictionaries
-chars       = sorted(set(text))
-char_to_idx = {ch: i for i, ch in enumerate(chars)}
-idx_to_char = {i: ch for ch, i in char_to_idx.items()}
-
-# Overlapping sequences: 40 characters -> next character
-encoded = np.array([char_to_idx[c] for c in text], dtype=np.int32)
-starts  = np.arange(0, len(encoded) - 40, 3)
-X = np.stack([encoded[s:s + 40] for s in starts])   # (125169, 40)
-y = encoded[starts + 40]                             # (125169,)
-
-# Model
-model = keras.Sequential([
-    keras.Input(shape=(40,), dtype="int32"),
-    layers.Embedding(len(chars), 64),
-    layers.LSTM(256, return_sequences=True),
-    layers.Dropout(0.2),
-    layers.LSTM(256),
-    layers.Dropout(0.2),
-    layers.Dense(len(chars), activation="softmax"),
-])
-model.compile(optimizer=keras.optimizers.Adam(2e-3, clipnorm=1.0),
-              loss="sparse_categorical_crossentropy",
-              metrics=["accuracy"])
-
-# Temperature sampling
-def sample(preds, temperature, rng):
-    logits = np.log(preds + 1e-12) / temperature
-    probs = np.exp(logits - logits.max())
-    probs /= probs.sum()
-    return rng.choice(len(probs), p=probs)
-\end{verbatim}
-}
 
 \end{document}

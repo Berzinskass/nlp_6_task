@@ -1,13 +1,3 @@
-"""Task 6: Character-based text generation with an LSTM.
-
-Trains a character-level LSTM on Shakespeare's plays from the NLTK Gutenberg
-corpus and generates text at three sampling temperatures.
-
-Usage:
-    python char_lstm.py                 # full run (train + generate)
-    python char_lstm.py --epochs 5      # shorter run
-    python char_lstm.py --generate-only # reuse the saved model
-"""
 
 import argparse
 import json
@@ -53,9 +43,7 @@ def set_seeds(seed: int = SEED) -> None:
     keras.utils.set_random_seed(seed)
 
 
-# ----------------------------------------------------------------------------
-# 1. Load the corpus
-# ----------------------------------------------------------------------------
+
 def load_corpus() -> str:
     try:
         from nltk.corpus import gutenberg
@@ -69,9 +57,8 @@ def load_corpus() -> str:
     return "\n\n".join(texts)
 
 
-# ----------------------------------------------------------------------------
-# 2-3. Character <-> index dictionaries
-# ----------------------------------------------------------------------------
+
+
 def build_vocab(text: str):
     chars = sorted(set(text))                                # distinct characters
     char_to_idx = {ch: i for i, ch in enumerate(chars)}      # char -> int
@@ -79,9 +66,7 @@ def build_vocab(text: str):
     return chars, char_to_idx, idx_to_char
 
 
-# ----------------------------------------------------------------------------
-# 4. Overlapping training sequences (40 chars -> next char)
-# ----------------------------------------------------------------------------
+
 def make_sequences(text: str, char_to_idx: dict, seq_len: int = SEQ_LEN,
                    step: int = STEP):
     encoded = np.array([char_to_idx[c] for c in text], dtype=np.int32)
@@ -92,9 +77,10 @@ def make_sequences(text: str, char_to_idx: dict, seq_len: int = SEQ_LEN,
     return X, y
 
 
-# ----------------------------------------------------------------------------
-# 5. Model
-# ----------------------------------------------------------------------------
+
+
+
+
 def build_model(vocab_size: int) -> keras.Model:
     model = keras.Sequential([
         keras.Input(shape=(SEQ_LEN,), dtype="int32"),
@@ -114,9 +100,7 @@ def build_model(vocab_size: int) -> keras.Model:
     return model
 
 
-# ----------------------------------------------------------------------------
-# 7. Sampling with temperature
-# ----------------------------------------------------------------------------
+
 def sample(preds: np.ndarray, temperature: float, rng: np.random.Generator) -> int:
     preds = np.asarray(preds, dtype=np.float64)
     logits = np.log(preds + 1e-12) / temperature
@@ -168,10 +152,6 @@ class SampleCallback(keras.callbacks.Callback):
             print(f"\n--- sample after epoch {epoch + 1} (T=0.5) ---\n"
                   f"{self.seed_text}|{txt}\n")
 
-
-# ----------------------------------------------------------------------------
-# Main
-# ----------------------------------------------------------------------------
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--epochs", type=int, default=30)

@@ -11,19 +11,16 @@ import tensorflow as tf  # noqa: E402
 from tensorflow import keras  # noqa: E402
 from tensorflow.keras import layers  # noqa: E402
 
-import nltk  # noqa: E402
+import nltk  
 
-# ----------------------------------------------------------------------------
-# Configuration
-# ----------------------------------------------------------------------------
 AUTHOR = "William Shakespeare"
 FILE_IDS = [
     "shakespeare-caesar.txt",
     "shakespeare-hamlet.txt",
     "shakespeare-macbeth.txt",
 ]
-SEQ_LEN = 40          # length of each input sequence (task requirement)
-STEP = 3              # stride between the starts of consecutive sequences
+SEQ_LEN = 40          
+STEP = 3            
 EMBED_DIM = 64
 LSTM_UNITS = 256
 DROPOUT = 0.2
@@ -162,7 +159,7 @@ def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     model_path = os.path.join(OUT_DIR, "char_lstm.keras")
 
-    # ---- data -------------------------------------------------------------
+    
     text = load_corpus()
     chars, char_to_idx, idx_to_char = build_vocab(text)
     vocab_size = len(chars)
@@ -205,7 +202,7 @@ def main():
     seed_text = text[seed_start:seed_start + SEQ_LEN]
     stats["seed_text"] = seed_text
 
-    # ---- model --------------------------------------------------------------
+  
     if args.generate_only and os.path.exists(model_path):
         model = keras.models.load_model(model_path)
     else:
@@ -245,7 +242,7 @@ def main():
 
     stats["params"] = int(model.count_params())
 
-    # ---- generation ---------------------------------------------------------
+
     samples = {}
     print(f"\nSeed: {seed_text!r}\n")
     for t in TEMPERATURES:
